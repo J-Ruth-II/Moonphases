@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f4f2">
+<title>Mondphasen-Kranz</title>
+<link rel="manifest" href="manifest.webmanifest">
+
+<style>
+:root{
+  color-scheme:light;
+  --ink:#202124;
+  --muted:#62666b;
+  --line:#d8dadd;
+  --panel:#f5f5f3;
+  --accent:#315f9b
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:#fff;color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif
+}
+main{max-width:1180px;margin:auto;padding:20px}
+h1{font-size:1.55rem;margin:0 0 5px}
+.sub{color:var(--muted);margin:0 0 18px}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);
+  gap:20px;align-items:start
+}
+.preview-panel,.settings{
+  border:1px solid var(--line);border-radius:14px;
+  padding:14px;background:#fff
+}
+.preview-head{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:12px;margin-bottom:10px
+}
+.preview-head h2,.settings h2{font-size:1.05rem;margin:0}
+.preview-content{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(220px,.62fr);
+  gap:14px;align-items:start
+}
+#preview{
+  display:block;width:100%;height:auto;aspect-ratio:1/1;
+  background:#fff;border:1px solid #eee;border-radius:8px
+}
+.drawmode{
+  border:1px solid var(--line);border-radius:10px;padding:10px;
+  min-width:0
+}
+.drawmode-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;font-weight:650
+}
+.drawmode-controls{margin-top:13px}
+.status{font-size:.88rem;color:var(--muted);margin:9px 0 0}
+.settings h2{margin-bottom:12px}
+.field{margin:0 0 15px}
+.field label{
+  display:flex;justify-content:space-between;gap:12px;
+  font-weight:600;margin-bottom:5px
+}
+.field output{
+  font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums
+}
+input[type=number],select{
+  width:100%;min-height:42px;border:1px solid #bfc3c8;
+  border-radius:8px;padding:8px 10px;background:white;
+  color:var(--ink);font:inherit
+}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.help{font-size:.83rem;color:var(--muted);margin:4px 0 0}
+.hidden{display:none!important}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+button{
+  border:1px solid #aeb4bb;border-radius:9px;padding:10px 13px;
+  background:#f7f7f6;color:var(--ink);font:600 .94rem system-ui;
+  cursor:pointer;min-height:42px
+}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}
+button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid #9dbbe4;outline-offset:2px
+}
+.note{
+  background:var(--panel);border-radius:9px;padding:10px 12px;
+  color:#444;font-size:.88rem;margin-top:14px
+}
+@media(max-width:800px){
+  main{padding:12px}
+  .layout{grid-template-columns:1fr}
+  .preview-content{grid-template-columns:1fr}
+  .drawmode{order:1}
+  .settings{order:1}
+}
+@media print{
+  body{background:white}
+  main{max-width:none;padding:0}
+  .layout{display:block}
+  .settings,.sub,.preview-head,.status,.note,.drawmode{display:none!important}
+  .preview-panel{border:0;padding:0}
+  #preview{border:0;width:100%;max-height:92vh;object-fit:contain}
+}
+</style>
+</head>
+
+<body>
+<main id="moon-app">
+<h1>Mondphasen-Kranz</h1>
+<p class="sub">Offline-Generator mit Live-Vorschau. Die Berechnung läuft vollständig auf diesem Gerät.</p>
+
+<div class="layout">
+<section class="preview-panel" aria-label="Vorschau">
+  <div class="preview-head"><h2>Vorschau</h2></div>
+
+  <div class="preview-content">
+    <div>
+      <canvas id="preview" width="900" height="900" aria-label="Vorschau des Mondphasen-Kranzes"></canvas>
+      <p class="status hidden" id="status" aria-live="polite"></p>
+    </div>
+
+    <aside class="drawmode" aria-label="Zeichenmodus">
+      <label class="drawmode-toggle" for="drawModeEnabled">
+        <span>Zeichenmodus</span>
+        <input id="drawModeEnabled" type="checkbox">
+      </label>
+      <div id="drawModeControls" class="drawmode-controls hidden">
+        <div class="field">
+          <label for="drawOrder">Zeichenreihenfolge</label>
+          <select id="drawOrder">
+            <option value="reverse" selected>Rückwärts – erster Mond zuletzt</option>
+            <option value="forward">Vorwärts – erster Mond zuerst</option>
+          </select>
+          <p class="help">Bei Überlappungen bleibt der zuerst angeordnete Mond bei Rückwärtszeichnung sichtbar.</p>
+        </div>
+
+        <div class="field">
+          <label for="blendMode">Mischmodus</label>
+          <select id="blendMode">
+            <option value="normal">Normal</option>
+            <option value="multiply">Multiplizieren</option>
+            <option value="lighter">Additiv</option>
+            <option value="difference">Differenz</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="opacity">
+            Deckkraft
+            <output id="opacityOut">100 %</output>
+          </label>
+          <input id="opacity" type="range" min="0" max="100" step="1" value="100">
+          <p class="help">Wirkt auf jeden Mond einzeln, nicht auf den fertigen Kranz.</p>
+        </div>
+
+        <div class="field">
+          <label for="background">Hintergrund</label>
+          <select id="background">
+            <option value="white">Weiß</option>
+            <option value="black">Schwarz</option>
+          </select>
+          <p class="help">Die Außenkontur wechselt automatisch zur Gegenfarbe.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="settings" aria-label="Einstellungen">
+<h2>Einstellungen</h2>
+
+<div class="row">
+  <div class="field">
+    <label for="count">Anzahl Monde</label>
+    <input id="count" type="number" min="2" max="320" step="1" value="28">
+  </div>
+  <div class="field">
+    <label for="moonRadius">Mondradius (px)</label>
+    <input id="moonRadius" type="number" min="8" max="180" step="1" value="72">
+  </div>
+</div>
+
+<div class="field">
+  <label for="radiusMode">Ringradius</label>
+  <select id="radiusMode">
+    <option value="auto">Automatisch – ohne Überlappung</option>
+    <option value="manual">Manuell festlegen</option>
+  </select>
+</div>
+
+<div class="field hidden" id="manualRadiusField">
+  <label for="ringRadius">Kreisradius (px)</label>
+  <input id="ringRadius" type="number" min="20" max="5000" step="1" value="800">
+</div>
+
+<div class="field">
+  <label for="gap">Zusätzlicher Abstand <output id="gapOut">12 px</output></label>
+  <input id="gap" type="range" min="0" max="100" step="1" value="12">
+  <p class="help">Wird nur bei automatischem Ringradius verwendet.</p>
+</div>
+
+<div class="field">
+  <label for="startAngle">Startwinkel <output id="startOut">0°</output></label>
+  <input id="startAngle" type="range" min="0" max="359" step="1" value="0">
+  <p class="help">Dreht den gesamten Kranz, ohne die Ausrichtung der Monde zu verändern.</p>
+</div>
+
+<div class="field">
+  <label for="mirror"><span>Mondelemente spiegeln</span><input id="mirror" type="checkbox"></label>
+  <p class="help">Vertauscht bei allen Monden die linke und rechte Seite.</p>
+</div>
+
+<div class="field">
+  <label for="elementRotation">Drehwinkel der Mondelemente <output id="rotationOut">0°</output></label>
+  <input id="elementRotation" type="range" min="0" max="359" step="1" value="0">
+  <p class="help">Dreht alle Monde um ihren jeweiligen Mittelpunkt.</p>
+</div>
+
+<div class="field">
+  <label for="sampling">Kantenglättung (Supersampling)</label>
+  <select id="sampling">
+    <option value="2">2× – schnell</option>
+    <option value="4">4× – ausgewogen</option>
+    <option value="8" selected>8× – hoch</option>
+  </select>
+  <p class="help">Wird beim Scanline-Fallback und beim Export der Einzelmonde verwendet.</p>
+</div>
+
+<div class="field">
+  <label for="diagnose"><span>Diagnose</span><input id="diagnose" type="checkbox"></label>
+  <p class="help">Zeigt technische Informationen zum Rendering an.</p>
+</div>
+
+<div class="actions">
+  <button class="primary" id="savePng">PNG exportieren</button>
+  <button id="saveSvg">SVG exportieren</button>
+  <button id="savePdf">PDF / Drucken</button>
+  <button id="saveMoons">Einzelmonde exportieren</button>
+  <button id="reset">Zurücksetzen</button>
+</div>
+
+<div class="note">
+  PDF: Der Druckdialog des Geräts wird geöffnet. Dort kannst du „Als PDF speichern“ wählen.
+  Für die Installation als App siehe die README-Datei im Projektpaket.
+</div>
+</section>
+</div>
+</main>
+
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const preview = $("preview");
+const ctx = preview.getContext("2d");
+const controls = [
+  "count","moonRadius","radiusMode","ringRadius","gap","startAngle",
+  "mirror","elementRotation","sampling","drawOrder","blendMode",
+  "opacity","background"
+];
+
+let state = null;
+let timer = null;
+let webgl = null;
+
+// --------------------------------------------------
+// Geräte-Limit für Canvas-Größen
+// iOS/iPadOS-Safari kann Canvas-Flächen über 16.777.216 Pixel
+// (4096 × 4096) nicht zeichnen – das Bild bliebe leer.
+// Auf Apple-Geräten wird die Komposition deshalb proportional
+// verkleinert; auf anderen Systemen gilt ein großzügigeres Limit.
+// --------------------------------------------------
+const IS_APPLE = /iP(hone|od|ad)/.test(navigator.userAgent)
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const MAX_CANVAS_SIDE = IS_APPLE ? 4096 : 16384;
+
+function clampInt(value,min,max,fallback){
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : fallback;
+}
+
+function readSettings(){
+  const count = clampInt($("count").value,2,320,28);
+  const moonRadius = clampInt($("moonRadius").value,8,180,72);
+  const gap = clampInt($("gap").value,0,100,12);
+  const startAngle = clampInt($("startAngle").value,0,359,0);
+  const mirror = $("mirror").checked;
+  const elementRotation = clampInt($("elementRotation").value,0,359,0);
+  const supersampling = clampInt($("sampling").value,2,8,8);
+  const ringRadius = $("radiusMode").value === "auto"
+    ? Math.ceil((moonRadius + gap/2) / Math.sin(Math.PI/count))
+    : clampInt($("ringRadius").value,20,5000,800);
+
+  return {
+    count,moonRadius,gap,startAngle,mirror,elementRotation,
+    supersampling,ringRadius,radiusMode:$("radiusMode").value,
+    drawOrder:$("drawOrder").value,
+    blendMode:$("blendMode").value,
+    opacity:clampInt($("opacity").value,0,100,100)/100,
+    background:$("background").value
+  };
+}
+
+function getBackgroundColor(s){
+  return s.background==="black" ? "#000" : "#fff";
+}
+function getOutlineColor(s){
+  return s.background==="black" ? "#fff" : "#000";
+}
+function orderedMoons(moons,s){
+  return s.drawOrder==="reverse" ? [...moons].reverse() : [...moons];
+}
+
+// --------------------------------------------------
+// Scanline-Einzelmond
+// --------------------------------------------------
+
+function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000"){
+  const size = 2*radius*ss;
+  const work = document.createElement("canvas");
+  work.width = work.height = size;
+  const wctx = work.getContext("2d");
+  const img = wctx.createImageData(size,size);
+  const a = (angleDeg+90)*Math.PI/180;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const pixels = new Uint32Array(img.data.buffer);
+  const test = new Uint32Array(1);
+  test[0] = 0x01020304;
+  const littleEndian = new Uint8Array(test.buffer)[0] === 4;
+  const BLACK = littleEndian ? 0xff000000 : 0x000000ff;
+  const WHITE = 0xffffffff;
+
+  for(let py=0;py<size;py++){
+    const z = ((py+.5)/ss-radius)/radius;
+    if(Math.abs(z)>=1) continue;
+    const extent = Math.sqrt(1-z*z);
+    const left = Math.max(0,Math.ceil((radius-extent*radius)*ss-.5));
+    const right = Math.min(size,Math.floor((radius+extent*radius)*ss-.5)+1);
+    if(left>=right) continue;
+    const rowStart = py*size;
+
+    if(Math.abs(sa)<1e-12){
+      pixels.fill(ca<0 ? WHITE : BLACK,rowStart+left,rowStart+right);
+      continue;
+    }
+
+    const boundaryY = Math.sign(ca*sa)*Math.abs(ca)*extent;
+    const boundaryX = (radius+boundaryY*radius)*ss-.5;
+
+    if(sa>0){
+      const split = Math.max(left,Math.min(right,Math.floor(boundaryX)+1));
+      pixels.fill(BLACK,rowStart+left,rowStart+split);
+      pixels.fill(WHITE,rowStart+split,rowStart+right);
+    }else{
+      const split = Math.max(left,Math.min(right,Math.ceil(boundaryX)));
+      pixels.fill(WHITE,rowStart+left,rowStart+split);
+      pixels.fill(BLACK,rowStart+split,rowStart+right);
+    }
+  }
+
+  wctx.putImageData(img,0,0);
+  const lw = Math.max(1,Math.round(size*.005));
+  wctx.beginPath();
+  wctx.ellipse(size/2,size/2,size/2-lw/2,size/2-lw/2,0,0,Math.PI*2);
+  wctx.strokeStyle=outlineColor;
+  wctx.lineWidth=lw;
+  wctx.stroke();
+
+  const out = document.createElement("canvas");
+  out.width = out.height = 2*radius;
+  const octx = out.getContext("2d");
+  octx.imageSmoothingEnabled=true;
+  octx.imageSmoothingQuality="high";
+  octx.drawImage(work,0,0,out.width,out.height);
+  return out;
+}
+
+function transformMoon(moon,radius,mirror,rotationDeg){
+  const size = radius*2;
+  const out = document.createElement("canvas");
+  out.width = out.height = size;
+  const octx = out.getContext("2d");
+  octx.translate(size/2,size/2);
+  octx.rotate(rotationDeg*Math.PI/180);
+  octx.scale(mirror?-1:1,1);
+  octx.drawImage(moon,-radius,-radius,size,size);
+  return out;
+}
+
+// --------------------------------------------------
+// Vektor-Geometrie für Canvas 2D und SVG
+// --------------------------------------------------
+
+function getMoonGeometry(phase){
+  const a=(phase+90)*Math.PI/180;
+  const ca=Math.cos(a), sa=Math.sin(a);
+  return {
+    ca,sa,
+    full:Math.abs(sa)<1e-10 && ca<0,
+    dark:Math.abs(sa)<1e-10 && ca>0,
+    terminatorSide:(ca*sa)>=0 ? 1 : -1,
+    illuminatedSide:sa>=0 ? 1 : -1
+  };
+}
+
+function getMoonSvgPath(phase){
+  const g=getMoonGeometry(phase);
+  if(g.full || g.dark) return "";
+  const points=[];
+  const steps=96;
+  for(let i=0;i<=steps;i++){
+    const y=-1+2*i/steps;
+    const x=g.terminatorSide*Math.abs(g.ca)*Math.sqrt(Math.max(0,1-y*y));
+    points.push([x,y]);
+  }
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const angle=g.illuminatedSide>0
+      ? Math.PI/2-Math.PI*t
+      : Math.PI/2+Math.PI*t;
+    points.push([Math.cos(angle),Math.sin(angle)]);
+  }
+  return points.map((p,i)=>
+    `${i===0?"M":"L"}${p[0].toFixed(6)},${p[1].toFixed(6)}`
+  ).join(" ")+" Z";
+}
+
+function makeMoonPath(phase){
+  const g=getMoonGeometry(phase);
+  if(g.full || g.dark) return null;
+  return new Path2D(getMoonSvgPath(phase));
+}
+
+function drawVectorMoon(cctx,phase,s,outlineColor){
+  const radius=s.moonRadius;
+  cctx.save();
+  cctx.translate(radius,radius);
+  cctx.rotate(s.elementRotation*Math.PI/180);
+  cctx.scale(s.mirror?-1:1,1);
+  cctx.scale(radius,radius);
+  cctx.globalAlpha=1;
+  cctx.globalCompositeOperation="source-over";
+
+  cctx.fillStyle="#000";
+  cctx.beginPath();
+  cctx.arc(0,0,1,0,Math.PI*2);
+  cctx.fill();
+
+  const g=getMoonGeometry(phase);
+  if(g.full){
+    cctx.fillStyle="#fff";
+    cctx.beginPath();
+    cctx.arc(0,0,1,0,Math.PI*2);
+    cctx.fill();
+  }else if(!g.dark){
+    cctx.fillStyle="#fff";
+    cctx.fill(makeMoonPath(phase));
+  }
+
+  cctx.strokeStyle=outlineColor;
+  cctx.lineWidth=1.5/radius;
+  cctx.beginPath();
+  cctx.arc(0,0,1-cctx.lineWidth/2,0,Math.PI*2);
+  cctx.stroke();
+  cctx.restore();
+}
+
+function renderCanvasBlend(s,size,moons){
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=size;
+  const cctx=canvas.getContext("2d");
+  cctx.fillStyle=getBackgroundColor(s);
+  cctx.fillRect(0,0,size,size);
+
+  // Erst den vollständigen Mond auf eine transparente Zwischenfläche
+  // zeichnen. Erst danach wird er als eine Ebene mit dem gewählten
+  // Mischmodus und der Deckkraft auf die Komposition gelegt.
+  const layer=document.createElement("canvas");
+  layer.width=layer.height=2*s.moonRadius;
+  const lctx=layer.getContext("2d");
+  const ordered=orderedMoons(moons,s);
+  const outline=getOutlineColor(s);
+
+  cctx.globalCompositeOperation=s.blendMode;
+  cctx.globalAlpha=s.opacity;
+  for(const moon of ordered){
+    lctx.clearRect(0,0,layer.width,layer.height);
+    drawVectorMoon(lctx,moon.phase,s,outline);
+    cctx.drawImage(layer,moon.cx-s.moonRadius,moon.cy-s.moonRadius);
+  }
+  cctx.globalAlpha=1;
+  cctx.globalCompositeOperation="source-over";
+  return canvas;
+}
+
+// --------------------------------------------------
+// WebGL-Shader
+// --------------------------------------------------
+
+const vertexShaderSource = `#version 300 es
+precision highp float;
+in vec2 a_corner;
+uniform float u_canvasSize;
+uniform float u_count;
+uniform float u_ringRadius;
+uniform float u_moonRadius;
+uniform float u_startAngle;
+uniform float u_reverse;
+out vec2 v_local;
+flat out float v_index;
+const float PI = 3.14159265358979323846;
+void main(){
+    float rawIndex=float(gl_InstanceID);
+    float index=u_reverse>0.5 ? u_count-1.0-rawIndex : rawIndex;
+    v_index=index;
+    float angle=-(u_startAngle+360.0*index/u_count)*PI/180.0-PI/2.0;
+    float extent=u_canvasSize/2.0;
+    float cx=extent+u_ringRadius*cos(angle);
+    float cy=extent+u_ringRadius*sin(angle);
+    vec2 pixelPosition=vec2(cx,cy)+a_corner*u_moonRadius;
+    vec2 clipPosition=vec2(
+      pixelPosition.x/u_canvasSize*2.0-1.0,
+      1.0-pixelPosition.y/u_canvasSize*2.0
+    );
+    gl_Position=vec4(clipPosition,0.0,1.0);
+    v_local=a_corner;
+}`;
+
+const fragmentShaderSource = `#version 300 es
+precision highp float;
+in vec2 v_local;
+flat in float v_index;
+uniform float u_count;
+uniform float u_moonRadius;
+uniform float u_elementRotation;
+uniform float u_mirror;
+uniform float u_opacity;
+uniform float u_outlineWhite;
+out vec4 outColor;
+const float PI=3.14159265358979323846;
+void main(){
+    float r2=dot(v_local,v_local);
+    float r=sqrt(r2);
+    float edgeWidth=max(fwidth(r),0.0005);
+    float alpha=1.0-smoothstep(1.0-edgeWidth,1.0+edgeWidth,r);
+    if(alpha<=0.001) discard;
+
+    float rotation=u_elementRotation*PI/180.0;
+    float c=cos(rotation),s=sin(rotation);
+    vec2 source;
+    source.x=u_mirror*(c*v_local.x+s*v_local.y);
+    source.y=-s*v_local.x+c*v_local.y;
+    float sourceR2=dot(source,source);
+    float phase=90.0+360.0*v_index/u_count;
+    float a=(phase+90.0)*PI/180.0;
+    float ca=cos(a),sa=sin(a);
+    float sphereX=sqrt(max(0.0,1.0-sourceR2));
+    float boundary=-ca*sphereX+sa*source.x;
+    float phaseWidth=max(fwidth(boundary),0.0005);
+    float white=smoothstep(-phaseWidth,phaseWidth,boundary);
+    vec3 color=vec3(white);
+    float outlineWidth=max(1.5/u_moonRadius,0.002);
+    float outline=smoothstep(1.0-outlineWidth,1.0-outlineWidth*0.35,r);
+    color=mix(color,vec3(u_outlineWhite),outline);
+    outColor=vec4(color,alpha*u_opacity);
+}`;
+
+// --------------------------------------------------
+// WebGL initialisieren
+// --------------------------------------------------
+
+function compileShader(gl,type,source){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);
+  gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+    const message=gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    throw new Error("Shader-Fehler: "+message);
+  }
+  return shader;
+}
+
+function initWebGL(){
+  if(webgl)return webgl;
+  const canvas=document.createElement("canvas");
+  const gl=canvas.getContext("webgl2",{
+    alpha:false,antialias:true,depth:false,stencil:false,
+    preserveDrawingBuffer:true,powerPreference:"high-performance"
+  });
+  if(!gl)throw new Error("WebGL 2 ist auf diesem Gerät nicht verfügbar.");
+
+  const vs=compileShader(gl,gl.VERTEX_SHADER,vertexShaderSource);
+  const fs=compileShader(gl,gl.FRAGMENT_SHADER,fragmentShaderSource);
+  const program=gl.createProgram();
+  gl.attachShader(program,vs);
+  gl.attachShader(program,fs);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    throw new Error("WebGL-Programm konnte nicht verknüpft werden: "+gl.getProgramInfoLog(program));
+  }
+
+  gl.useProgram(program);
+  const corners=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
+  const buffer=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(program,"a_corner");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+  const uniforms={
+    canvasSize:gl.getUniformLocation(program,"u_canvasSize"),
+    count:gl.getUniformLocation(program,"u_count"),
+    ringRadius:gl.getUniformLocation(program,"u_ringRadius"),
+    moonRadius:gl.getUniformLocation(program,"u_moonRadius"),
+    startAngle:gl.getUniformLocation(program,"u_startAngle"),
+    rotation:gl.getUniformLocation(program,"u_elementRotation"),
+    mirror:gl.getUniformLocation(program,"u_mirror"),
+    opacity:gl.getUniformLocation(program,"u_opacity"),
+    outlineWhite:gl.getUniformLocation(program,"u_outlineWhite"),
+    reverse:gl.getUniformLocation(program,"u_reverse")
+  };
+
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  webgl={canvas,gl,program,uniforms};
+  return webgl;
+}
+
+function renderWebGL(s,size){
+  const renderer=initWebGL();
+  const gl=renderer.gl,canvas=renderer.canvas,u=renderer.uniforms;
+  const maxViewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const maxRenderbuffer=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  // MAX_CANVAS_SIDE statt pauschal 8192: auf iPadOS wäre ein
+  // größerer Zeichenpuffer ohnehin leer geblieben.
+  const maxSize=Math.min(maxViewport[0],maxViewport[1],maxRenderbuffer,maxTexture,MAX_CANVAS_SIDE);
+  const requestedSize=Math.min(size,maxSize);
+  canvas.width=canvas.height=requestedSize;
+  const bufferWidth=gl.drawingBufferWidth,bufferHeight=gl.drawingBufferHeight;
+  const renderSize=Math.min(bufferWidth,bufferHeight);
+  if(renderSize<=0)throw new Error("Der WebGL-Zeichenpuffer ist ungültig.");
+  const scale=renderSize/size;
+  gl.viewport(0,0,renderSize,renderSize);
+  gl.useProgram(renderer.program);
+  const bg=s.background==="black" ? 0 : 1;
+  gl.clearColor(bg,bg,bg,1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  gl.uniform1f(u.canvasSize,renderSize);
+  gl.uniform1f(u.count,s.count);
+  gl.uniform1f(u.ringRadius,s.ringRadius*scale);
+  gl.uniform1f(u.moonRadius,s.moonRadius*scale);
+  gl.uniform1f(u.startAngle,s.startAngle);
+  gl.uniform1f(u.rotation,s.elementRotation);
+  gl.uniform1f(u.mirror,s.mirror?-1:1);
+  gl.uniform1f(u.opacity,s.opacity);
+  gl.uniform1f(u.outlineWhite,s.background==="black"?1:0);
+  gl.uniform1f(u.reverse,s.drawOrder==="reverse"?1:0);
+
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,s.count);
+  return {canvas,renderSize,scale,bufferWidth,bufferHeight};
+}
+
+// --------------------------------------------------
+// Gesamtkomposition
+// --------------------------------------------------
+
+function makeComposition(settings){
+  const computeSize = st => {
+    const margin=Math.max(24,Math.ceil(st.moonRadius*.35));
+    return 2*(st.ringRadius+st.moonRadius+margin);
+  };
+  const fullSize=computeSize(settings);
+  // Bei Überschreitung des Gerätelimits alles proportional verkleinern,
+  // damit Canvas, WebGL und Scanline-Fallback konsistent bleiben.
+  const renderScale=Math.min(1,MAX_CANVAS_SIDE/fullSize);
+  const s = renderScale<1 ? {
+    ...settings,
+    moonRadius: Math.max(4,Math.round(settings.moonRadius*renderScale)),
+    gap: Math.round(settings.gap*renderScale),
+    ringRadius: Math.max(20,Math.round(settings.ringRadius*renderScale))
+  } : settings;
+
+  const margin=Math.max(24,Math.ceil(s.moonRadius*.35));
+  const extent=s.ringRadius+s.moonRadius+margin;
+  const size=2*extent;
+  const moons=[];
+
+  for(let i=0;i<s.count;i++){
+    const phase=90+360*i/s.count;
+    const theta=-(s.startAngle+360*i/s.count)*Math.PI/180-Math.PI/2;
+    const cx=extent+s.ringRadius*Math.cos(theta);
+    const cy=extent+s.ringRadius*Math.sin(theta);
+    moons.push({
+      index:i,phase,
+      cx,cy,
+      x:Math.round(cx-s.moonRadius),
+      y:Math.round(cy-s.moonRadius)
+    });
+  }
+
+  if(s.blendMode!=="normal"){
+    const canvas=renderCanvasBlend(s,size,moons);
+    return {canvas,moons,size,settings:s,renderScale,fullSize,rendererName:"Canvas 2D (Mischmodus)"};
+  }
+
+  try{
+    const result=renderWebGL(s,size);
+    return {
+      canvas:result.canvas,moons,size,settings:s,renderScale,fullSize,
+      renderSize:result.renderSize,
+      bufferWidth:result.bufferWidth,bufferHeight:result.bufferHeight,
+      rendererName:"WebGL 2"
+    };
+  }catch(error){
+    console.warn("WebGL nicht verwendbar:",error);
+    const c=document.createElement("canvas");
+    c.width=c.height=size;
+    const cctx=c.getContext("2d");
+    cctx.fillStyle=getBackgroundColor(s);
+    cctx.fillRect(0,0,size,size);
+    for(const m of orderedMoons(moons,s)){
+      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s));
+      const transformed=transformMoon(moon,s.moonRadius,s.mirror,s.elementRotation);
+      cctx.globalAlpha=s.opacity;
+      cctx.drawImage(transformed,m.x,m.y);
+    }
+    cctx.globalAlpha=1;
+    return {
+      canvas:c,moons,size,settings:s,renderScale,fullSize,
+      rendererName:"Scanline (Fallback)",
+      webglError:error.message
+    };
+  }
+}
+
+// --------------------------------------------------
+// Vorschau
+// --------------------------------------------------
+
+function update(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const inputSettings=readSettings();
+    const started=performance.now();
+    try{
+      const composition=makeComposition(inputSettings);
+      state=composition;
+      const s=state.settings;
+      const elapsed=performance.now()-started;
+      const scale=Math.min(900/state.size,1);
+      preview.width=preview.height=Math.max(1,Math.round(state.size*scale));
+      ctx.clearRect(0,0,preview.width,preview.height);
+      ctx.fillStyle=getBackgroundColor(s);
+      ctx.fillRect(0,0,preview.width,preview.height);
+      ctx.imageSmoothingEnabled=true;
+      ctx.imageSmoothingQuality="high";
+      ctx.drawImage(state.canvas,0,0,preview.width,preview.height);
+
+      $("gapOut").textContent=`${inputSettings.gap} px`;
+      $("startOut").textContent=`${inputSettings.startAngle}°`;
+      $("rotationOut").textContent=`${inputSettings.elementRotation}°`;
+      $("opacityOut").textContent=`${Math.round(inputSettings.opacity*100)} %`;
+      $("manualRadiusField").classList.toggle("hidden",inputSettings.radiusMode!=="manual");
+
+      const diagnose=$("diagnose").checked;
+      const status=$("status");
+      status.classList.toggle("hidden",!diagnose);
+      if(diagnose){
+        const radiusWarning=s.ringRadius<(s.moonRadius+s.gap/2)/Math.sin(Math.PI/s.count);
+        const ringStatus=s.radiusMode==="auto"
+          ? `Automatischer Ringradius: ${s.ringRadius} px`
+          : `Manueller Ringradius: ${s.ringRadius} px · ${radiusWarning?"Achtung: Überlappungen sind möglich.":"Die Monde überlappen geometrisch nicht."}`;
+        const details=[
+          ringStatus,
+          `Renderer: ${state.rendererName}`,
+          `Berechnung: ${elapsed.toFixed(1)} ms`,
+          `Bildgröße: ${state.size} × ${state.size} px`,
+          `Reihenfolge: ${s.drawOrder==="reverse"?"rückwärts":"vorwärts"}`,
+          `Mischmodus: ${s.blendMode}`,
+          `Deckkraft: ${Math.round(s.opacity*100)} %`,
+          `Hintergrund: ${s.background==="black"?"schwarz":"weiß"}`
+        ];
+        if(state.rendererName==="WebGL 2"){
+          details.push("GPU-Kantenglättung");
+          details.push(`GPU-Auflösung: ${state.renderSize} × ${state.renderSize} px`);
+          details.push(`GPU-Puffer: ${state.bufferWidth} × ${state.bufferHeight} px`);
+        }
+        if(state.renderScale<1){
+          details.push(`Gerätelimit: auf ${state.size} px reduziert (voll: ${state.fullSize} px)`);
+        }
+        if(state.webglError)details.push(`WebGL-Fehler: ${state.webglError}`);
+        status.textContent=details.join(" · ");
+      }
+    }catch(error){
+      console.error(error);
+      $("status").textContent="Fehler beim Rendern: "+error.message;
+      $("status").classList.remove("hidden");
+    }
+  },40);
+}
+
+// --------------------------------------------------
+// Exporte
+// --------------------------------------------------
+
+function download(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  // iOS-Safari bricht den Download ab, wenn die URL zu früh freigegeben
+  // wird. Deshalb erst nach einer Minute aufräumen.
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function exportPng(){
+  if(!state)return;
+  state.canvas.toBlob(blob=>{
+    if(blob)download(blob,"mondphasen_kranz.png");
+  });
+}
+
+function exportSvg(){
+  if(!state)return;
+  const s=state.settings;
+  const bg=s.background==="black"?"#000000":"#ffffff";
+  const outline=s.background==="black"?"#ffffff":"#000000";
+  const blend={
+    normal:"normal",
+    multiply:"multiply",
+    lighter:"plus-lighter",
+    difference:"difference"
+  }[s.blendMode] || "normal";
+  const parts=[
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${state.size}" height="${state.size}" viewBox="0 0 ${state.size} ${state.size}">`,
+    `<rect width="${state.size}" height="${state.size}" fill="${bg}"/>`
+  ];
+  for(const m of orderedMoons(state.moons,s)){
+    const g=getMoonGeometry(m.phase);
+    const transform=`translate(${m.cx.toFixed(5)} ${m.cy.toFixed(5)}) rotate(${s.elementRotation}) scale(${s.mirror?-1:1} 1)`;
+    parts.push(`<g transform="${transform}" opacity="${s.opacity}" style="mix-blend-mode:${blend}">`);
+    parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="#000"/>`);
+    if(g.full){
+      parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="#fff"/>`);
+    }else if(!g.dark){
+      parts.push(`<path d="${getMoonSvgPath(m.phase)}" transform="scale(${s.moonRadius})" fill="#fff"/>`);
+    }
+    parts.push(`<circle cx="0" cy="0" r="${s.moonRadius-0.75}" fill="none" stroke="${outline}" stroke-width="1.5"/>`);
+    parts.push(`</g>`);
+  }
+  parts.push("</svg>");
+  download(new Blob([parts.join("\n")],{type:"image/svg+xml;charset=utf-8"}),"mondphasen_kranz.svg");
+}
+
+function exportPdf(){
+  if(!state)return;
+  const data=state.canvas.toDataURL("image/png");
+  // Statt document.write in ein leeres Popup (auf Safari unzuverlässig)
+  // wird eine Blob-URL geöffnet. window.print() öffnet auf iPadOS den
+  // Druckdialog mit „Als PDF speichern“.
+  const html=`<!doctype html><html><head><title>Mondphasen-Kranz</title>
+    <style>@page{margin:10mm}html,body{margin:0}img{display:block;width:100%;height:auto;max-height:95vh;object-fit:contain}</style>
+    </head><body><img id="moonImage" src="${data}">
+    <script>
+      const img=document.getElementById("moonImage");
+      img.onload=()=>{setTimeout(()=>{window.focus();window.print();},300);};
+      img.onerror=()=>{document.body.textContent="Fehler beim Laden des Bildes.";};
+    <\/script></body></html>`;
+  const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  const win=window.open(url,"_blank");
+  if(!win){
+    URL.revokeObjectURL(url);
+    $("status").textContent="Popup blockiert. Bitte Popups für diese lokale Anwendung erlauben.";
+    $("status").classList.remove("hidden");
+    return;
+  }
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function exportMoons(){
+  if(!state)return;
+  const s=state.settings;
+  // Gestaffelte Downloads: iOS-Safari erlaubt keine unmittelbare Folge
+  // vieler Downloads in einem Tick. Mit Abstand fragt es höchstens
+  // einmal nach („mehrere Dateien erlauben“) und lädt dann alle.
+  state.moons.forEach((m,i)=>{
+    setTimeout(()=>{
+      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s));
+      const transformed=transformMoon(moon,s.moonRadius,s.mirror,s.elementRotation);
+      let output=transformed;
+      if(s.opacity<1){
+        output=document.createElement("canvas");
+        output.width=output.height=s.moonRadius*2;
+        const octx=output.getContext("2d");
+        octx.globalAlpha=s.opacity;
+        octx.drawImage(transformed,0,0);
+      }
+      const name=`mond_${String(i+1).padStart(2,"0")}_${m.phase.toFixed(1).replace(".","-")}grad.png`;
+      output.toBlob(blob=>{if(blob)download(blob,name);});
+    },i*300);
+  });
+  $("status").textContent=`Export der ${state.moons.length} Einzelmonde gestartet. Je nach Browser musst du mehrere Downloads erlauben.`;
+  $("status").classList.remove("hidden");
+}
+
+// --------------------------------------------------
+// Ereignisse / Zurücksetzen
+// --------------------------------------------------
+
+controls.forEach(id=>{
+  $(id).addEventListener("input",update);
+  $(id).addEventListener("change",update);
+});
+
+$("drawModeEnabled").addEventListener("change",()=>{
+  $("drawModeControls").classList.toggle("hidden",!$("drawModeEnabled").checked);
+});
+
+$("diagnose").addEventListener("change",update);
+$("savePng").addEventListener("click",exportPng);
+$("saveSvg").addEventListener("click",exportSvg);
+$("savePdf").addEventListener("click",exportPdf);
+$("saveMoons").addEventListener("click",exportMoons);
+
+$("reset").addEventListener("click",()=>{
+  $("count").value=28;
+  $("moonRadius").value=72;
+  $("radiusMode").value="auto";
+  $("ringRadius").value=800;
+  $("gap").value=12;
+  $("startAngle").value=0;
+  $("mirror").checked=false;
+  $("elementRotation").value=0;
+  $("sampling").value="8";
+  $("diagnose").checked=false;
+  $("drawModeEnabled").checked=false;
+  $("drawModeControls").classList.add("hidden");
+  $("drawOrder").value="reverse";
+  $("blendMode").value="normal";
+  $("opacity").value=100;
+  $("background").value="white";
+  update();
+});
+
+// --------------------------------------------------
+// Offline-Service-Worker
+// --------------------------------------------------
+
+if("serviceWorker" in navigator &&
+  (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+
+update();
+})();
+</script>
+</body>
+</html>

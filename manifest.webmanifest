@@ -1,0 +1,11 @@
+{
+  "name": "Mondphasen-Kranz",
+  "short_name": "Mondkranz",
+  "description": "Offline-Generator für einen geometrischen Mondphasen-Kranz",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f4f4f2",
+  "icons": []
+}
