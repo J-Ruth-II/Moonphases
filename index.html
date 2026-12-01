@@ -7,7 +7,6 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Mondphasen-Kranz</title>
-<link rel="manifest" href="manifest.webmanifest">
 
 <style>
 :root{
@@ -91,6 +90,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 .note{
   background:var(--panel);border-radius:9px;padding:10px 12px;
   color:#444;font-size:.88rem;margin-top:14px
+}
+.app-version{
+  margin:14px 2px 0;text-align:right;
+  color:var(--muted);font-size:.78rem;
+  font-variant-numeric:tabular-nums
 }
 @media(max-width:800px){
   main{padding:12px}
@@ -251,15 +255,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 </div>
 </section>
 </div>
+<footer class="app-version" id="appVersion" aria-label="App-Version"></footer>
 </main>
 
 <script>
 (() => {
 "use strict";
 
+// Bei jeder Veröffentlichung Version und Build-Datum aktualisieren.
+const APP_VERSION = "0.1.0";
+const BUILD_DATE = "2026-12-01";
+
 const $ = id => document.getElementById(id);
 const preview = $("preview");
 const ctx = preview.getContext("2d");
+$("appVersion").textContent = `Version ${APP_VERSION} · Stand ${BUILD_DATE}`;
 const controls = [
   "count","moonRadius","radiusMode","ringRadius","gap","startAngle",
   "mirror","elementRotation","sampling","drawOrder","blendMode",
@@ -784,6 +794,8 @@ function update(){
           ? `Automatischer Ringradius: ${s.ringRadius} px`
           : `Manueller Ringradius: ${s.ringRadius} px · ${radiusWarning?"Achtung: Überlappungen sind möglich.":"Die Monde überlappen geometrisch nicht."}`;
         const details=[
+          `App-Version: ${APP_VERSION}`,
+          `Build-Datum: ${BUILD_DATE}`,
           ringStatus,
           `Renderer: ${state.rendererName}`,
           `Berechnung: ${elapsed.toFixed(1)} ms`,
