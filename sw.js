@@ -1,10 +1,9 @@
-content = """const CACHE = "mondphasen-kranz-v0.1.0";
+const CACHE = "mondphasen-kranz-v0.1.0";
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./apple-touch-icon.png",
-  "./apple-touch-icon-152x152-precomposed.png"
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener("install", event => {
