@@ -96,25 +96,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{
   color:var(--muted);font-size:.78rem;
   font-variant-numeric:tabular-nums
 }
-/* Hochformat: Vorschau oben, Bedienelemente darunter.
-   Schmale Querformate werden ebenfalls untereinander angeordnet. */
-@media (orientation: portrait), (max-width: 850px){
-  main{
-    padding:12px;
-  }
-
+/* Hochformat */
+@media (max-aspect-ratio: 1/1){
   .layout{
-    grid-template-columns:minmax(0,1fr);
+    grid-template-columns:1fr;
   }
 
   .preview-content{
-    grid-template-columns:minmax(0,1fr);
+    grid-template-columns:1fr;
   }
 }
 
-/* Querformat mit ausreichend Platz:
-   Vorschau links, Einstellungen rechts. */
-@media (orientation: landscape) and (min-width: 851px){
+/* Querformat */
+@media (min-aspect-ratio: 1001/1000){
   .layout{
     grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);
   }
