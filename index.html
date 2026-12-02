@@ -67,12 +67,37 @@ h1{font-size:1.55rem;margin:0 0 5px}
 .field output{
   font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums
 }
-input[type=number],select{
+input[type=number],input[type=color],select{
   width:100%;min-height:42px;border:1px solid #bfc3c8;
   border-radius:8px;padding:8px 10px;background:white;
   color:var(--ink);font:inherit
 }
 input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:100%;height:42px;padding:4px;border:1px solid #bfc3c8;border-radius:8px;background:white}
+#previewStage{min-width:0}
+#previewStage.is-fullscreen{
+  position:fixed;inset:0;z-index:9999;background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  width:100vw;height:100vh;height:100dvh;padding:0;
+  cursor:zoom-out;touch-action:manipulation
+}
+#previewStage.is-fullscreen #preview{
+  width:min(100vw,100dvh);height:min(100vw,100dvh);
+  max-width:100%;max-height:100%;object-fit:contain;
+  border:0;border-radius:0
+}
+body.fullscreen-active{overflow:hidden}
+body.fullscreen-active main{max-width:none;padding:0}
+body.fullscreen-active main>h1,
+body.fullscreen-active main>.sub,
+body.fullscreen-active .layout>.settings,
+body.fullscreen-active .preview-head,
+body.fullscreen-active .drawmode,
+body.fullscreen-active #status{display:none!important}
+body.fullscreen-active .layout{display:block}
+body.fullscreen-active .preview-panel{position:static;border:0;padding:0}
+body.fullscreen-active .preview-content{display:block}
+body.fullscreen-active .preview-content>div{width:100%;height:100%}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .help{font-size:.83rem;color:var(--muted);margin:4px 0 0}
@@ -135,10 +160,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 
 <div class="layout">
 <section class="preview-panel" aria-label="Vorschau">
-  <div class="preview-head"><h2>Vorschau</h2></div>
+  <div class="preview-head"><h2>Vorschau</h2><button id="fullscreenBtn" type="button" class="primary">Vollbild</button></div>
 
   <div class="preview-content">
-    <div>
+    <div id="previewStage">
       <canvas id="preview" width="900" height="900" aria-label="Vorschau des Mondphasen-Kranzes"></canvas>
       <p class="status hidden" id="status" aria-live="polite"></p>
     </div>
@@ -177,13 +202,41 @@ button:focus-visible,input:focus-visible,select:focus-visible{
           <p class="help">Wirkt auf jeden Mond einzeln, nicht auf den fertigen Kranz.</p>
         </div>
 
+        <div class="row">
+          <div class="field">
+            <label for="litColor">Beleuchtete Mondhälfte</label>
+            <input id="litColor" type="color" value="#ffffff">
+          </div>
+          <div class="field">
+            <label for="darkColor">Dunkle Mondhälfte</label>
+            <input id="darkColor" type="color" value="#000000">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="outlineColor">Mondkontur</label>
+            <input id="outlineColor" type="color" value="#000000">
+          </div>
+          <div class="field">
+            <label for="gradientEnd">Farbverlauf – Zielfarbe</label>
+            <input id="gradientEnd" type="color" value="#ffffff">
+          </div>
+        </div>
+
         <div class="field">
-          <label for="background">Hintergrund</label>
-          <select id="background">
-            <option value="white">Weiß</option>
-            <option value="black">Schwarz</option>
-          </select>
-          <p class="help">Die Außenkontur wechselt automatisch zur Gegenfarbe.</p>
+          <label for="gradientEnabled"><span>Farbverlauf über die Mondfolge</span><input id="gradientEnabled" type="checkbox"></label>
+          <p class="help">Verändert nur die beleuchtete Mondhälfte: vom eingestellten Grundton bis zur Zielfarbe.</p>
+        </div>
+
+        <div class="field">
+          <label for="mirror"><span>Mondelemente spiegeln</span><input id="mirror" type="checkbox"></label>
+          <p class="help">Vertauscht bei allen Monden die linke und rechte Seite.</p>
+        </div>
+
+        <div class="field">
+          <label for="background">Hintergrundfarbe</label>
+          <input id="background" type="color" value="#ffffff">
         </div>
       </div>
     </aside>
@@ -192,6 +245,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 
 <section class="settings" aria-label="Einstellungen">
 <h2>Einstellungen</h2>
+
 
 <div class="row">
   <div class="field">
@@ -230,24 +284,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 </div>
 
 <div class="field">
-  <label for="mirror"><span>Mondelemente spiegeln</span><input id="mirror" type="checkbox"></label>
-  <p class="help">Vertauscht bei allen Monden die linke und rechte Seite.</p>
-</div>
-
-<div class="field">
   <label for="elementRotation">Drehwinkel der Mondelemente <output id="rotationOut">0°</output></label>
   <input id="elementRotation" type="range" min="0" max="359" step="1" value="0">
   <p class="help">Dreht alle Monde um ihren jeweiligen Mittelpunkt.</p>
-</div>
-
-<div class="field">
-  <label for="sampling">Kantenglättung (Supersampling)</label>
-  <select id="sampling">
-    <option value="2">2× – schnell</option>
-    <option value="4">4× – ausgewogen</option>
-    <option value="8" selected>8× – hoch</option>
-  </select>
-  <p class="help">Wird beim Scanline-Fallback und beim Export der Einzelmonde verwendet.</p>
 </div>
 
 <div class="field">
@@ -277,8 +316,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{
 "use strict";
 
 // Bei jeder Veröffentlichung Version und Build-Datum aktualisieren.
-const APP_VERSION = "0.1.0";
-const BUILD_DATE = "2026-12-01";
+const APP_VERSION = "0.2.1";
+const BUILD_DATE = "2026-12-02";
 
 const $ = id => document.getElementById(id);
 const preview = $("preview");
@@ -286,8 +325,9 @@ const ctx = preview.getContext("2d");
 $("appVersion").textContent = `Version ${APP_VERSION} · Stand ${BUILD_DATE}`;
 const controls = [
   "count","moonRadius","radiusMode","ringRadius","gap","startAngle",
-  "mirror","elementRotation","sampling","drawOrder","blendMode",
-  "opacity","background"
+  "mirror","elementRotation","drawOrder","blendMode",
+  "opacity","background","litColor","darkColor","outlineColor",
+  "gradientEnabled","gradientEnd"
 ];
 
 let state = null;
@@ -317,7 +357,7 @@ function readSettings(){
   const startAngle = clampInt($("startAngle").value,0,359,0);
   const mirror = $("mirror").checked;
   const elementRotation = clampInt($("elementRotation").value,0,359,0);
-  const supersampling = clampInt($("sampling").value,2,8,8);
+  const supersampling = 8;
   const ringRadius = $("radiusMode").value === "auto"
     ? Math.ceil((moonRadius + gap/2) / Math.sin(Math.PI/count))
     : clampInt($("ringRadius").value,20,5000,800);
@@ -328,15 +368,28 @@ function readSettings(){
     drawOrder:$("drawOrder").value,
     blendMode:$("blendMode").value,
     opacity:clampInt($("opacity").value,0,100,100)/100,
-    background:$("background").value
+    background:$("background").value,
+    litColor:$("litColor").value,
+    darkColor:$("darkColor").value,
+    outlineColor:$("outlineColor").value,
+    gradientEnabled:$("gradientEnabled").checked,
+    gradientEnd:$("gradientEnd").value
   };
 }
 
-function getBackgroundColor(s){
-  return s.background==="black" ? "#000" : "#fff";
+function getBackgroundColor(s){ return s.background; }
+function getOutlineColor(s){ return s.outlineColor; }
+function hexToRgb(hex){
+  const value=hex.replace("#","");
+  return [0,2,4].map(i=>parseInt(value.slice(i,i+2),16)/255);
 }
-function getOutlineColor(s){
-  return s.background==="black" ? "#fff" : "#000";
+function interpolateColor(a,b,t){
+  const A=hexToRgb(a),B=hexToRgb(b);
+  return "#"+A.map((v,i)=>Math.round((v+(B[i]-v)*t)*255).toString(16).padStart(2,"0")).join("");
+}
+function getLitColor(s,index){
+  if(!s.gradientEnabled)return s.litColor;
+  return interpolateColor(s.litColor,s.gradientEnd,index/Math.max(1,s.count-1));
 }
 function orderedMoons(moons,s){
   return s.drawOrder==="reverse" ? [...moons].reverse() : [...moons];
@@ -346,7 +399,7 @@ function orderedMoons(moons,s){
 // Scanline-Einzelmond
 // --------------------------------------------------
 
-function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000"){
+function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000",darkColor="#000000",litColor="#ffffff"){
   const size = 2*radius*ss;
   const work = document.createElement("canvas");
   work.width = work.height = size;
@@ -358,8 +411,11 @@ function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000"){
   const test = new Uint32Array(1);
   test[0] = 0x01020304;
   const littleEndian = new Uint8Array(test.buffer)[0] === 4;
-  const BLACK = littleEndian ? 0xff000000 : 0x000000ff;
-  const WHITE = 0xffffffff;
+  const packedColor = hex => {
+    const [r,g,b]=hexToRgb(hex).map(v=>Math.round(v*255));
+    return littleEndian ? ((255<<24)|(b<<16)|(g<<8)|r)>>>0 : ((r<<24)|(g<<16)|(b<<8)|255)>>>0;
+  };
+  const DARK=packedColor(darkColor), LIT=packedColor(litColor);
 
   for(let py=0;py<size;py++){
     const z = ((py+.5)/ss-radius)/radius;
@@ -371,7 +427,7 @@ function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000"){
     const rowStart = py*size;
 
     if(Math.abs(sa)<1e-12){
-      pixels.fill(ca<0 ? WHITE : BLACK,rowStart+left,rowStart+right);
+      pixels.fill(ca<0 ? LIT : DARK,rowStart+left,rowStart+right);
       continue;
     }
 
@@ -380,12 +436,12 @@ function renderMoonScanline(angleDeg,radius,ss,outlineColor="#000"){
 
     if(sa>0){
       const split = Math.max(left,Math.min(right,Math.floor(boundaryX)+1));
-      pixels.fill(BLACK,rowStart+left,rowStart+split);
-      pixels.fill(WHITE,rowStart+split,rowStart+right);
+      pixels.fill(DARK,rowStart+left,rowStart+split);
+      pixels.fill(LIT,rowStart+split,rowStart+right);
     }else{
       const split = Math.max(left,Math.min(right,Math.ceil(boundaryX)));
-      pixels.fill(WHITE,rowStart+left,rowStart+split);
-      pixels.fill(BLACK,rowStart+split,rowStart+right);
+      pixels.fill(LIT,rowStart+left,rowStart+split);
+      pixels.fill(DARK,rowStart+split,rowStart+right);
     }
   }
 
@@ -462,7 +518,7 @@ function makeMoonPath(phase){
   return new Path2D(getMoonSvgPath(phase));
 }
 
-function drawVectorMoon(cctx,phase,s,outlineColor){
+function drawVectorMoon(cctx,phase,s,outlineColor,index=0){
   const radius=s.moonRadius;
   cctx.save();
   cctx.translate(radius,radius);
@@ -472,19 +528,20 @@ function drawVectorMoon(cctx,phase,s,outlineColor){
   cctx.globalAlpha=1;
   cctx.globalCompositeOperation="source-over";
 
-  cctx.fillStyle="#000";
+  cctx.fillStyle=s.darkColor;
   cctx.beginPath();
   cctx.arc(0,0,1,0,Math.PI*2);
   cctx.fill();
 
   const g=getMoonGeometry(phase);
+  const litColor=getLitColor(s,index);
   if(g.full){
-    cctx.fillStyle="#fff";
+    cctx.fillStyle=litColor;
     cctx.beginPath();
     cctx.arc(0,0,1,0,Math.PI*2);
     cctx.fill();
   }else if(!g.dark){
-    cctx.fillStyle="#fff";
+    cctx.fillStyle=litColor;
     cctx.fill(makeMoonPath(phase));
   }
 
@@ -516,7 +573,7 @@ function renderCanvasBlend(s,size,moons){
   cctx.globalAlpha=s.opacity;
   for(const moon of ordered){
     lctx.clearRect(0,0,layer.width,layer.height);
-    drawVectorMoon(lctx,moon.phase,s,outline);
+    drawVectorMoon(lctx,moon.phase,s,outline,moon.index);
     cctx.drawImage(layer,moon.cx-s.moonRadius,moon.cy-s.moonRadius);
   }
   cctx.globalAlpha=1;
@@ -566,7 +623,11 @@ uniform float u_moonRadius;
 uniform float u_elementRotation;
 uniform float u_mirror;
 uniform float u_opacity;
-uniform float u_outlineWhite;
+uniform vec3 u_darkColor;
+uniform vec3 u_litColor;
+uniform vec3 u_gradientEnd;
+uniform vec3 u_outlineColor;
+uniform float u_gradientEnabled;
 out vec4 outColor;
 const float PI=3.14159265358979323846;
 void main(){
@@ -589,10 +650,12 @@ void main(){
     float boundary=-ca*sphereX+sa*source.x;
     float phaseWidth=max(fwidth(boundary),0.0005);
     float white=smoothstep(-phaseWidth,phaseWidth,boundary);
-    vec3 color=vec3(white);
+    float gradientT=v_index/max(1.0,u_count-1.0);
+    vec3 lit=mix(u_litColor,u_gradientEnd,gradientT*u_gradientEnabled);
+    vec3 color=mix(u_darkColor,lit,white);
     float outlineWidth=max(1.5/u_moonRadius,0.002);
     float outline=smoothstep(1.0-outlineWidth,1.0-outlineWidth*0.35,r);
-    color=mix(color,vec3(u_outlineWhite),outline);
+    color=mix(color,u_outlineColor,outline);
     outColor=vec4(color,alpha*u_opacity);
 }`;
 
@@ -649,7 +712,11 @@ function initWebGL(){
     rotation:gl.getUniformLocation(program,"u_elementRotation"),
     mirror:gl.getUniformLocation(program,"u_mirror"),
     opacity:gl.getUniformLocation(program,"u_opacity"),
-    outlineWhite:gl.getUniformLocation(program,"u_outlineWhite"),
+    darkColor:gl.getUniformLocation(program,"u_darkColor"),
+    litColor:gl.getUniformLocation(program,"u_litColor"),
+    gradientEnd:gl.getUniformLocation(program,"u_gradientEnd"),
+    outlineColor:gl.getUniformLocation(program,"u_outlineColor"),
+    gradientEnabled:gl.getUniformLocation(program,"u_gradientEnabled"),
     reverse:gl.getUniformLocation(program,"u_reverse")
   };
 
@@ -678,8 +745,8 @@ function renderWebGL(s,size){
   const scale=renderSize/size;
   gl.viewport(0,0,renderSize,renderSize);
   gl.useProgram(renderer.program);
-  const bg=s.background==="black" ? 0 : 1;
-  gl.clearColor(bg,bg,bg,1);
+  const bg=hexToRgb(s.background);
+  gl.clearColor(bg[0],bg[1],bg[2],1);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
   gl.uniform1f(u.canvasSize,renderSize);
@@ -690,7 +757,11 @@ function renderWebGL(s,size){
   gl.uniform1f(u.rotation,s.elementRotation);
   gl.uniform1f(u.mirror,s.mirror?-1:1);
   gl.uniform1f(u.opacity,s.opacity);
-  gl.uniform1f(u.outlineWhite,s.background==="black"?1:0);
+  gl.uniform3fv(u.darkColor,hexToRgb(s.darkColor));
+  gl.uniform3fv(u.litColor,hexToRgb(s.litColor));
+  gl.uniform3fv(u.gradientEnd,hexToRgb(s.gradientEnd));
+  gl.uniform3fv(u.outlineColor,hexToRgb(s.outlineColor));
+  gl.uniform1f(u.gradientEnabled,s.gradientEnabled?1:0);
   gl.uniform1f(u.reverse,s.drawOrder==="reverse"?1:0);
 
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,s.count);
@@ -756,7 +827,7 @@ function makeComposition(settings){
     cctx.fillStyle=getBackgroundColor(s);
     cctx.fillRect(0,0,size,size);
     for(const m of orderedMoons(moons,s)){
-      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s));
+      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s),s.darkColor,getLitColor(s,m.index));
       const transformed=transformMoon(moon,s.moonRadius,s.mirror,s.elementRotation);
       cctx.globalAlpha=s.opacity;
       cctx.drawImage(transformed,m.x,m.y);
@@ -817,7 +888,7 @@ function update(){
           `Reihenfolge: ${s.drawOrder==="reverse"?"rückwärts":"vorwärts"}`,
           `Mischmodus: ${s.blendMode}`,
           `Deckkraft: ${Math.round(s.opacity*100)} %`,
-          `Hintergrund: ${s.background==="black"?"schwarz":"weiß"}`
+          `Hintergrund: ${s.background}`
         ];
         if(state.rendererName==="WebGL 2"){
           details.push("GPU-Kantenglättung");
@@ -862,8 +933,8 @@ function exportPng(){
 function exportSvg(){
   if(!state)return;
   const s=state.settings;
-  const bg=s.background==="black"?"#000000":"#ffffff";
-  const outline=s.background==="black"?"#ffffff":"#000000";
+  const bg=s.background;
+  const outline=s.outlineColor;
   const blend={
     normal:"normal",
     multiply:"multiply",
@@ -878,11 +949,12 @@ function exportSvg(){
     const g=getMoonGeometry(m.phase);
     const transform=`translate(${m.cx.toFixed(5)} ${m.cy.toFixed(5)}) rotate(${s.elementRotation}) scale(${s.mirror?-1:1} 1)`;
     parts.push(`<g transform="${transform}" opacity="${s.opacity}" style="mix-blend-mode:${blend}">`);
-    parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="#000"/>`);
+    const litColor=getLitColor(s,m.index);
+    parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="${s.darkColor}"/>`);
     if(g.full){
-      parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="#fff"/>`);
+      parts.push(`<circle cx="0" cy="0" r="${s.moonRadius}" fill="${litColor}"/>`);
     }else if(!g.dark){
-      parts.push(`<path d="${getMoonSvgPath(m.phase)}" transform="scale(${s.moonRadius})" fill="#fff"/>`);
+      parts.push(`<path d="${getMoonSvgPath(m.phase)}" transform="scale(${s.moonRadius})" fill="${litColor}"/>`);
     }
     parts.push(`<circle cx="0" cy="0" r="${s.moonRadius-0.75}" fill="none" stroke="${outline}" stroke-width="1.5"/>`);
     parts.push(`</g>`);
@@ -924,7 +996,7 @@ function exportMoons(){
   // einmal nach („mehrere Dateien erlauben“) und lädt dann alle.
   state.moons.forEach((m,i)=>{
     setTimeout(()=>{
-      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s));
+      const moon=renderMoonScanline(m.phase,s.moonRadius,s.supersampling,getOutlineColor(s),s.darkColor,getLitColor(s,m.index));
       const transformed=transformMoon(moon,s.moonRadius,s.mirror,s.elementRotation);
       let output=transformed;
       if(s.opacity<1){
@@ -970,15 +1042,64 @@ $("reset").addEventListener("click",()=>{
   $("startAngle").value=0;
   $("mirror").checked=false;
   $("elementRotation").value=0;
-  $("sampling").value="8";
   $("diagnose").checked=false;
   $("drawModeEnabled").checked=false;
   $("drawModeControls").classList.add("hidden");
   $("drawOrder").value="reverse";
   $("blendMode").value="normal";
   $("opacity").value=100;
-  $("background").value="white";
+  $("background").value="#ffffff";
+  $("litColor").value="#ffffff";
+  $("darkColor").value="#000000";
+  $("outlineColor").value="#000000";
+  $("gradientEnabled").checked=false;
+  $("gradientEnd").value="#ffffff";
   update();
+});
+
+// --------------------------------------------------
+// Vorschau im Vollbild
+// --------------------------------------------------
+
+const previewStage=$("previewStage");
+const fullscreenButton=$("fullscreenBtn");
+
+function exitPreviewFullscreen(){
+  if(document.fullscreenElement && document.exitFullscreen){
+    document.exitFullscreen().catch(()=>{});
+  }
+  previewStage.classList.remove("is-fullscreen");
+  document.body.classList.remove("fullscreen-active");
+  fullscreenButton.textContent="Vollbild";
+}
+
+function enterPreviewFullscreen(){
+  previewStage.classList.add("is-fullscreen");
+  document.body.classList.add("fullscreen-active");
+  fullscreenButton.textContent="Vollbild beenden";
+  if(previewStage.requestFullscreen){
+    previewStage.requestFullscreen().catch(()=>{});
+  }
+}
+
+fullscreenButton.addEventListener("click",()=>{
+  if(previewStage.classList.contains("is-fullscreen")) exitPreviewFullscreen();
+  else enterPreviewFullscreen();
+});
+previewStage.addEventListener("click",event=>{
+  if(previewStage.classList.contains("is-fullscreen") && event.target!==fullscreenButton){
+    exitPreviewFullscreen();
+  }
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape" && previewStage.classList.contains("is-fullscreen")){
+    exitPreviewFullscreen();
+  }
+});
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement && previewStage.classList.contains("is-fullscreen")){
+    exitPreviewFullscreen();
+  }
 });
 
 // --------------------------------------------------

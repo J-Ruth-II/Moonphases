@@ -1,4 +1,4 @@
-const CACHE = "mondphasen-kranz-v0.1.0";
+const CACHE = "mondphasen-kranz-v0.2.0";
 const FILES = [
   "./",
   "./index.html",
